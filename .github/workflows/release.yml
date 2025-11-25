@@ -30,34 +30,26 @@ jobs:
           mv "$JAR_FILE" "target/$NEW_NAME"
           echo "RENAMED_JAR=target/$NEW_NAME" >> $GITHUB_ENV
 
-      - name: Generate changelog from commits
-        id: changelog
+      - name: Generate changelog from last commit
         run: |
           echo "## Changelog" > changelog.md
           git log -1 --pretty=format:"- %s" >> changelog.md
-          echo "" >> changelog.md
           echo "CHANGELOG<<EOF" >> $GITHUB_ENV
           cat changelog.md >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
 
-      - name: Create GitHub Release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: release-${{ github.run_number }}
-          release_name: "Auto Release #${{ github.run_number }}"
+          name: "Auto Release #${{ github.run_number }}"
           body: ${{ env.CHANGELOG }}
-          draft: false
-          prerelease: false
-
-      - name: Upload JAR to Release
-        uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload JAR to Release
+        uses: softprops/action-gh-release@v2
         with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ${{ env.RENAMED_JAR }}
-          asset_name: InfinityExpansion-${{ github.run_number }}.jar
-          asset_content_type: application/java-archive
+          files: ${{ env.RENAMED_JAR }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
