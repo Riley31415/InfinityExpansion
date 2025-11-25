@@ -1,4 +1,4 @@
-name: Java CI
+name: Java CI + Release
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    name: Maven build
+    name: Maven Build & Release
     runs-on: ubuntu-latest
 
     steps:
@@ -34,3 +34,21 @@ jobs:
 
       - name: Build with Maven
         run: mvn -U -DskipTests=true clean package
+
+      - name: Upload CI Artifact (zip, default GitHub)
+        uses: actions/upload-artifact@v3
+        with:
+          name: InfinityExpansion-Build
+          path: target/*.jar
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: "Build ${{ github.run_number }}"
+          draft: false
+          prerelease: true
+          files: target/*.jar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
